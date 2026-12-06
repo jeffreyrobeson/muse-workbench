@@ -8,7 +8,15 @@
 开源说明：本仓库是作者自用工作台的脱敏版；真实数据文件（data.json、auth.json、*.db 等）不会进仓库，
 带 .sample.json 后缀的是示例数据文件，照着格式写自己的即可。
 """
-import fcntl
+try:
+    import fcntl
+except ImportError:  # non-Linux: degrade to no-op lock
+    class _FcntlStub:
+        LOCK_EX = 0
+        @staticmethod
+        def flock(*args, **kwargs):
+            pass
+    fcntl = _FcntlStub()
 import gzip
 import base64, json, os, re, sys, hashlib, time, calendar, urllib.request, uuid, threading, queue, shutil, socket, math
 from datetime import date, datetime, timedelta
@@ -63,8 +71,11 @@ CHAT_LOCK = os.path.join(CHAT_DIR, "history.lock")
 # Agent 名单：(id, 显示名, 首字母, 头像 class, 职责说明)
 # 按你的实际情况改：主 Agent 一个，子 Agent 若干；子 Agent 每 30 分钟来工单池领一次单
 CHAT_AGENTS = [
-    ("muse", "muse", "M", "muse", "主 Agent · 拆单、验收、汇报"),
-    ("muse-2", "muse-2", "2", "m2", "子 Agent · 领单执行"),
+    ("muse-4", "主Agent（muse-4）", "4", "m4", "主 Agent · TeamLeader · 拆单、验收、汇报"),
+    ("muse", "tokey（muse）", "M", "muse", "子 Agent · 经 gianna's network 中转"),
+    ("muse-2", "qqbot（muse-2）", "2", "m2", "平级调度者 · 与 muse-4 平级拆单、派单、验收"),
+    ("muse-3", "brdbot（muse-3）", "3", "m3", "子 Agent · 经 gianna's network 中转"),
+    ("muse-5", "rio（muse-5）", "R", "rio", "子 Agent · 经 gianna's network 中转"),
 ]
 BUS_DIR = os.environ.get("WB_BUS_DIR", os.path.join(BASE, "agent-bus"))  # 子 Agent 状态目录（工单池状态文件放这里）
 
@@ -558,7 +569,7 @@ def chat_agent_status():
     # per-agent quota files: each sub-agent writes its own workspace file
     # /opt/shared/agent-bus/agents/<aid>/quota.json ; present + valid wins
     bus_agents = "/opt/shared/agent-bus/agents"
-    for _aid in ("muse", "muse-1", "muse-2", "muse-3", "muse-4"):
+    for _aid in ("muse", "muse-1", "muse-2", "muse-3", "muse-4", "muse-5"):
         try:
             with open(os.path.join(bus_agents, _aid, "quota.json"), encoding="utf-8") as f:
                 _q = json.load(f)
@@ -628,9 +639,9 @@ def chat_agent_status():
                 pass
 
         out.append({"id": aid, "name": name, "initial": initial, "cls": cls,
-                    "img": "/avatar-" + aid + ".png?v=4",
-                    "video": "/avatar-" + aid + ".mp4?v=4" if aid in ("muse", "muse-1", "muse-2", "muse-3", "muse-4") else "",
-                    "quota": qp, "quotaAsOf": qa, "quotaReset": qr,
+                    "img": "/avatar-" + aid + ".png?v=5",
+                    "video": "/avatar-" + aid + ".mp4?v=5" if aid in ("muse", "muse-1", "muse-2", "muse-3", "muse-4", "muse-5") else "",
+                    "quota": qp, "quotaAsOf": qa, "quotaReset": qr, "quotaNote": qinfo.get("note", ""),
                     "role": role, "status": status, "statusText": status_text,
                     "time": last_time, "lastText": last_text})
     return out
@@ -3236,7 +3247,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(img)
             return
         if u.path.startswith("/avatar-") and u.path.endswith(".png"):
-            allowed = ("avatar-muse.png", "avatar-muse-1.png", "avatar-muse-2.png", "avatar-muse-3.png", "avatar-muse-4.png")
+            allowed = ("avatar-muse.png", "avatar-muse-1.png", "avatar-muse-2.png", "avatar-muse-3.png", "avatar-muse-4.png", "avatar-muse-5.png")
             fn = u.path[1:]
             if fn not in allowed:
                 self.send_json({"ok": False, "msg": "not found"}, 404); return
@@ -3253,7 +3264,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(img)
             return
         if u.path.startswith("/avatar-") and u.path.endswith(".mp4"):
-            allowed = ("avatar-muse.mp4", "avatar-muse-1.mp4", "avatar-muse-2.mp4", "avatar-muse-3.mp4", "avatar-muse-4.mp4")
+            allowed = ("avatar-muse.mp4", "avatar-muse-1.mp4", "avatar-muse-2.mp4", "avatar-muse-3.mp4", "avatar-muse-4.mp4", "avatar-muse-5.mp4")
             fn = u.path[1:]
             if fn not in allowed:
                 self.send_json({"ok": False, "msg": "not found"}, 404); return
@@ -3505,4 +3516,4 @@ if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 18080
     chat_watch_start()
     wx_watch_start()
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    ThreadingHTTPServer((os.environ.get("WB_HOST", "0.0.0.0"), port), Handler).serve_forever()
