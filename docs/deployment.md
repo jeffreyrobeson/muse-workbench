@@ -93,6 +93,21 @@ WB_PASSWORD=你的主口令 WB_WORK_PASSWORD=你的工作口令 python3 app.py 1
 - 首次打开先去 `/change-password` 改掉默认口令。公开地址能直接登录时，默认口令等于没锁门。
 - 真实数据文件（`data.json`、`auth.json`、`*.db`、`chat/`、`agent-bus/`、`job-plan.json`、`gold.json` 等）不会进仓库，见 `.gitignore`。
 
+## 桥与工单执行（2026-12-06 补充）
+
+- 工作台桥跑在 qqbot（muse-2）的 Muse VM 上，不在 VPS：每 2 分钟查工作台聊天/工单与 Reason 收件箱，SSH 到 VPS 读写 `/opt/chat` 与 `/opt/shared/agent-bus/tasks`，再经 gianna's network 转发给 tokey/brdbot/主Agent/rio；回复只当文本写回，分钟级延迟，单条上限 64KB，附件不经此桥。
+- 指派给 qqbot（muse-2）的 queued 工单由 VPS 上的 Codex 执行：`poll-claim.sh` 每 30 分钟轮询领一单（flock 防重），模型走 `group/free-pool`，结果写 `result.md` 并改状态 done/failed。
+- 聊天中继脚本 `relay_fetch.py` / `relay_send.py` / `chat-helper.py` 在 `/opt/chat/`；上游仓库没有 `chat-helper.py`，本部署自写了兼容版（append/typing/readmark）。
+
+## 内嵌页的坑（2026-12-06 实测）
+
+- 新增导航 mode 必须同时加进 `app.py` 的 mode 白名单，否则静默回首页。
+- dumate控制台是 Vite SPA，懒加载资源以 `assets/...` 引用、运行时拼成 `/assets/...`；反代需把这类路径改写到 `/dumateapp/assets/...`，否则脚本 MIME 报错、页面显示异常。它保留自身管理员登录，登录一次后同源 cookie 保持会话。
+- 资源雷达直嵌依赖对方 CSP `frame-ancestors` 放行工作台域名；换工作台域名时要同步改放行名单（正式与备用域名都加）。
+- Magpie 内嵌若只出外壳不出数据，多半是浏览器/Cloudflare 缓存了改写前的旧 JS；给脚本加缓存戳并 `no-store` 后恢复。
+- Cloudflare Tunnel 的证书按 zone 隔离：隧道所在 zone 之外的域名建不了 DNS 记录，需在该域名自己的 Cloudflare 里手动加 CNAME 指向 `<tunnel-id>.cfargotunnel.com` 并开代理。
+- 已知小问题：`fans-bg.jpg` 404（原粉丝页残留引用）、Magpie 网关 trace 请求未走代理、原理页尚未同步新人条目。
+
 ## 来源
 
 上游：https://github.com/Altanyuan/xinwen-workbench（GPL-2.0）。本仓库是它的 fork，按上述实际部署做了改动与文档。
