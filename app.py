@@ -1503,7 +1503,7 @@ button.review-parent{width:100%;text-align:left;font:inherit;cursor:pointer;bord
 .home-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;align-items:stretch}
 .home-grid .wide{grid-column:1 / -1}
 .home-card[data-card="weather"],.home-card[data-card="time"]{grid-column:span 2}
-.home-card[data-card="countdown"],.home-card[data-card="fans"]{grid-column:span 1}
+.home-card[data-card="countdown"]{grid-column:span 2}
 .home-card[data-card="movie"]{grid-column:1 / -1}
 .home-card[data-card="notes"]{grid-column:span 2}
 .notes-add{display:flex;gap:6px;margin-bottom:6px}
@@ -1536,7 +1536,7 @@ button.review-parent{width:100%;text-align:left;font:inherit;cursor:pointer;bord
 .dot-bad{color:#ef4444;margin-right:4px}
 @media (max-width:900px){
   .home-grid{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
-  .home-card[data-card="weather"],.home-card[data-card="time"],.home-card[data-card="countdown"],.home-card[data-card="fans"],.home-card[data-card="notes"],.home-card[data-card="status"],.home-card[data-card="calendar"]{grid-column:auto}
+  .home-card[data-card="weather"],.home-card[data-card="time"],.home-card[data-card="countdown"],.home-card[data-card="notes"],.home-card[data-card="status"],.home-card[data-card="calendar"]{grid-column:auto}
 }
 .home-card{display:flex;flex-direction:column}
 .home-card .widget-b{flex:1;display:flex;flex-direction:column}
@@ -2229,20 +2229,8 @@ def home_dashboard_html(data, today, seniority, countdown, pct, weekday, m_d, w,
                      f'<div class="time-note">这段旅程已经走了 {pct}%，还剩 {countdown} 天。</div></div></div>')
     else:
         time_card = ""
-    # 粉丝（沿用现有）
-    fans_rows = ""
-    for _ak, _av in FANS_ACCOUNTS.items():
-        _c = (fans_counts or {}).get(_ak)
-        if _c is not None:
-            fans_rows += (f'<div class="cd-row"><span class="cd-nm">{esc(_av["name"])}</span>'
-                          f'<span class="cd-num">{_c}<small> 粉</small></span></div>')
-    if not fans_rows:
-        fans_rows = '<div class="meta">公众号粉丝与流量数据</div>'
-    fans_card = (f'<div class="widget dark home-card fans-card" draggable="true" data-card="fans">'
-                 f'<div class="widget-h dark-h"><span class="k">Fans</span><h2>粉丝数量</h2>'
-                 f'<a class="more" href="/?mode=fans">管理 →</a></div>'
-                 f'<div class="widget-b"><div class="cd-rows">{fans_rows}</div></div>'
-                 f'<div class="widget-f"><span>公众号粉丝与流量</span><a href="/?mode=fans">进入粉丝管理 →</a></div></div>')
+    # 粉丝数量卡已删（2026-12-06）：粉丝系统已由 Magpie 接管，首页不再显示
+    fans_card = ""
     # 随手记（存盒子 notes.json，手机电脑同步；卡片可拖拽换位）
     notes_card = ('<div class="widget dark home-card" draggable="true" data-card="notes">'
                   '<div class="widget-h dark-h"><span class="k">Notes</span><h2>📝 随手记</h2></div>'
@@ -2375,7 +2363,7 @@ def home_dashboard_html(data, today, seniority, countdown, pct, weekday, m_d, w,
     return (
         f'<div class="home-wrap">{clock}'
         f'<div class="home-grid" id="homeGrid">'
-        f'{wx_card}{time_card}{cd_card}{fans_card}{dl_card}{gold_card}{notes_card}{status_card}{calendar_card}{mv_card}'
+        f'{wx_card}{time_card}{cd_card}{dl_card}{gold_card}{notes_card}{status_card}{calendar_card}{mv_card}'
         f'</div>{quote_html}{cd_modal}{drag_js}{notes_js}{status_js}{dl_js}{gold_js}</div>')
 
 
