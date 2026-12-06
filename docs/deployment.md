@@ -9,11 +9,26 @@
 | 机器 | VPS，Debian 13，hostname `debian-13-copy-fail` |
 | 代码目录 | `/root/xinwen-workbench` |
 | 端口 | `18083`（systemd 单元 `xinwen-workbench.service`） |
-| 公开地址 | `https://xinwen.netgpt.eu.cc/`（经反向代理） |
+| 公开地址 | `https://mw.dawinai.com/`（正式域名，2026-12-06 启用；`https://xinwen.netgpt.eu.cc/` 仍可用） |
 | 监听 | `WB_HOST` 环境变量控制，默认 `0.0.0.0`（原版只监听 `127.0.0.1`，这里改成可配，见下） |
 | 聊天记录 | `/opt/chat/history/<agent>.json`，已读标记 `/opt/chat/read/<agent>.json` |
 | 工单池 | `/opt/shared/agent-bus/tasks/`（一单一个文件夹：`task.md`＋`result.md`） |
 | 额度文件 | `/opt/shared/agent-bus/agents/<id>/quota.json` |
+
+## 导航改版（2026-12-06 下午，qqbot）
+
+原版的「粉丝管理」「工作（找工作）」已改成面向自建服务的入口，整幅内嵌、不带左栏：
+
+| 标签 | 入口 | 说明 |
+|---|---|---|
+| 🐦 Magpie管理（`?mode=fans`） | `/magpieapp/`（同源反代 → 127.0.0.1:8080） | 模型网关管理页：Provider、模型与免费模型池。服务端注入 key、自动登录拿 cookie 再转发，key/cookie 不下发浏览器；JS/CSS 路径改写到 `/magpieapp/` 下，`.js/.css` 带 `x=5` 缓存戳，响应 `Cache-Control: no-store`。直接打开 `https://magpie.netgpt.eu.cc/` 也行 |
+| ✨ muse生成（`?mode=musegen`） | `/musegenapp/`（同源反代 → 127.0.0.1:18080，Basic 认证，口令读 `/root/muse-bridge-app/password`） | 自建生成网页：聊天、图片与视频生成、图生图/图生视频。直接打开 `https://muse.netgpt.eu.cc/` 也行 |
+| 📡 资源雷达（`?mode=radar`） | 直接内嵌 `https://radar.ardfind.com/` | 免费资源与资讯聚合，AI 二审过滤假福利，重要条目经 Telegram 推送 |
+| 🎛️ dumate控制台（`?mode=dumate`） | `/dumateapp/`（同源反代 → 127.0.0.1:9081） | dumate2api 管理端：Qoder 账号与网关 key，把订阅额度转成 API 供 Magpie 调用。直接打开 `https://dumate-admin.netgpt.eu.cc/` 也行 |
+| 📘 项目使用说明（`?mode=work`） | 本页 | 上面四项的入口与使用说明；原找工作页（总览/每周计划/面试/投递/权益）已撤下，该页不再需要第二道口令 |
+
+- 同源反代只给工作台已登录用户用；上游服务本身的登录态由服务端注入，浏览器拿不到 key。
+- 框里打不开时，每页都留了“在新窗口打开”链接。
 
 ## 五个 Agent（统一命名，2026-12-06）
 
@@ -57,6 +72,7 @@
 - 指挥中心（`command-center/index.html`）：加了 rio（muse-5）卡片与额度显示；卡片头像框内嵌 `a.img`；KPI、工单、聊天、时间线等处的名称全部统一成 `昵称（handle）`。
 - 头像文件：`avatar-<id>.png` / `avatar-<id>.mp4`（Jolly 默认形象），路由白名单含 muse-5；`?v=5` 缓存版本号。
 - 原理页（`principle/index.html`）：与上游一致，尚未同步加入新人条目。
+- 导航改版（2026-12-06 下午）：「粉丝管理」改成「Magpie管理」（同源反代 `/magpieapp/` → 127.0.0.1:8080，服务端注入 key 与登录 cookie）；新增「muse生成」（`/musegenapp/` → 18080，Basic 认证）、「资源雷达」（直嵌 radar.ardfind.com）、「dumate控制台」（`/dumateapp/` → 9081）；「工作」改成「项目使用说明」，原找工作页撤下且不再要第二道口令。反代统一做绝对路径改写与 `Cache-Control: no-store`，只给已登录用户用。
 
 ## 自己部署
 

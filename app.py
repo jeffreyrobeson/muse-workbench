@@ -2544,6 +2544,9 @@ def render_shell(data, mode, group, section_id, view, force_wx=False, acct="main
     c_news = " on" if mode in ("home", "news") else ""
     c_fans = " on" if mode == "fans" else ""
     c_chat = " on" if mode == "chat" else ""
+    c_musegen = " on" if mode == "musegen" else ""
+    c_radar = " on" if mode == "radar" else ""
+    c_dumate = " on" if mode == "dumate" else ""
     c_work = " on" if mode == "work" else ""
     c_command = " on" if mode == "command" else ""
     c_principle = " on" if mode == "principle" else ""
@@ -2551,15 +2554,39 @@ def render_shell(data, mode, group, section_id, view, force_wx=False, acct="main
            f'<button class="side-toggle" id="sideToggle" aria-label="菜单">☰</button>'
            f'<a class="brand" href="/">我的<span>个人工作台</span></a>'
            f'<nav class="cnav"><a href="/" class="{c_news.strip()}">📰 新闻解读</a>'
-           f'<a href="/?mode=fans&acct={acct}" class="{c_fans.strip()}">👥 粉丝管理</a>'
+           f'<a href="/?mode=fans&acct={acct}" class="{c_fans.strip()}">🐦 Magpie管理</a>'
            f'<a href="/?mode=chat" class="{c_chat.strip()}">💬 Agent聊天</a>'
+           f'<a href="/?mode=musegen" class="{c_musegen.strip()}">✨ muse生成</a>'
+           f'<a href="/?mode=radar" class="{c_radar.strip()}">📡 资源雷达</a>'
+           f'<a href="/?mode=dumate" class="{c_dumate.strip()}">🎛️ dumate控制台</a>'
            f'<a href="/?mode=command" class="{c_command.strip()}">🎛️ 指挥中心</a>'
            f'<a href="/?mode=principle" class="{c_principle.strip()}">📖 工作台原理</a>'
-           f'<a href="/?mode=work" class="{c_work.strip()}">💼 工作</a></nav>'
+           f'<a href="/?mode=work" class="{c_work.strip()}">📘 项目使用说明</a></nav>'
            f'<span class="wx-chip">{wx_chip}</span>'
            f'<button class="bg-set-btn" id="bgSetBtn" title="背景设置">🎨</button><a class="bg-set-btn" href="/change-password" title="修改口令" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">\U0001f511</a></div></header>')
 
-    if mode == "chat":
+    if mode == "dumate":
+        main = ('<div class="d-head"><h2>🎛️ dumate 控制台</h2><span class="sub">dumate2api 管理端</span></div>'
+                '<iframe class="embed-frame" src="/dumateapp/" title="dumate 控制台"></iframe>'
+                '<div class="embed-note">框里打不开时，<a href="https://dumate-admin.netgpt.eu.cc/" target="_blank" rel="noopener">在新窗口打开 →</a></div>')
+        shell_cls = "shell no-side chat-mode"
+        side = ""
+        extra_js = ""
+    elif mode == "radar":
+        main = ('<div class="d-head"><h2>📡 资源雷达</h2><span class="sub">白嫖与资讯资源聚合</span></div>'
+                '<iframe class="embed-frame" src="https://radar.ardfind.com/" title="资源雷达"></iframe>'
+                '<div class="embed-note">框里打不开时，<a href="https://radar.ardfind.com/" target="_blank" rel="noopener">在新窗口打开 →</a></div>')
+        shell_cls = "shell no-side chat-mode"
+        side = ""
+        extra_js = ""
+    elif mode == "musegen":
+        main = ('<div class="d-head"><h2>✨ muse 生成</h2><span class="sub">聊天 · 图片 · 视频生成</span></div>'
+                '<iframe class="embed-frame" src="/musegenapp/" title="muse 生成"></iframe>'
+                '<div class="embed-note">框里打不开时，<a href="https://muse.netgpt.eu.cc/" target="_blank" rel="noopener">在新窗口打开 →</a></div>')
+        shell_cls = "shell no-side chat-mode"
+        side = ""
+        extra_js = ""
+    elif mode == "chat":
         # B区与D区都展示 web 聊天：整幅内嵌聊天页，不显示左栏
         main = (f'<div class="d-head"><h2>💬 Agent 聊天</h2><span class="sub">web 聊天，与 muse / muse-1 / muse-2 / muse-3 / muse-4 对话</span></div>'
                 f'<iframe class="embed-frame" src="/chat" title="Agent 聊天"></iframe>'
@@ -2584,15 +2611,10 @@ def render_shell(data, mode, group, section_id, view, force_wx=False, acct="main
         side = ""
         extra_js = ""
     elif mode == "work":
-        v = view if view in ("overview", "weekly", "interview", "tracking", "rights") else "overview"
-        _vt = {"overview": "🎯 总览", "weekly": "📅 每周计划", "interview": "🎤 面试准备",
-               "tracking": "📝 投递跟踪", "rights": "🛡️ 权益与材料"}[v]
-        main = (f'<div class="d-head"><h2>💼 工作 · {_vt}</h2>'
-                f'<span class="sub">找工作准备计划' + (f' · 合同 {CONTRACT_END} 到期' if CONTRACT_END else '') + '</span></div>'
-                f'<div id="news">{work_html(v)}</div>')
-        shell_cls = "shell"
-        side = sidebar_html(mode, group, section_id, v)
-        extra_js = WORK_JS
+        main = '<div class="d-head"><h2>📘 项目使用说明</h2><span class="sub">Magpie管理 · muse生成 · 资源雷达 · dumate控制台</span></div>\n<div id="news">\n<h3>🐦 Magpie 管理</h3>\n<p>入口：导航「Magpie管理」，或直接打开 <a href="https://magpie.netgpt.eu.cc/" target="_blank" rel="noopener">magpie.netgpt.eu.cc</a>。这是模型网关管理页，用来查看和管理 Provider、模型与免费模型池 group/free-pool。日常不用动；某个模型报错或限流时，池子会自动切换到其他成员。新增 Provider 或改池子成员前，先确认是免费额度还是订阅额度，避免误扣费。</p>\n<h3>✨ muse 生成</h3>\n<p>入口：导航「muse生成」，或直接打开 <a href="https://muse.netgpt.eu.cc/" target="_blank" rel="noopener">muse.netgpt.eu.cc</a>。用网页密码登录后可聊天、生成图片和视频，也可上传图片做图生图、图生视频。注意：这是自建生成网页，不是 muse.ai 账号登录；生成较慢时耐心等结果，不要重复提交。</p>\n<h3>📡 资源雷达</h3>\n<p>入口：导航「资源雷达」，或直接打开 <a href="https://radar.ardfind.com/" target="_blank" rel="noopener">radar.ardfind.com</a>。自动采集各来源的免费资源与资讯，经 AI 二审过滤假福利后展示，重要条目会经 Telegram 推送。看到感兴趣的条目点开看获取方式分级，按说明领取；管理功能需管理员密码登录。</p>\n<h3>🎛️ dumate 控制台</h3>\n<p>入口：导航「dumate控制台」，或直接打开 <a href="https://dumate-admin.netgpt.eu.cc/" target="_blank" rel="noopener">dumate-admin.netgpt.eu.cc</a>。这是 dumate2api 管理端，用管理员账号登录，管理 Qoder 账号与网关 key，把订阅额度转成 API 供 Magpie 调用。账号掉线或通道未就绪时，在账号管理里重新登录；网关 key 不要外泄。</p>\n</div>'
+        shell_cls = "shell no-side chat-mode"
+        side = ""
+        extra_js = ""
     elif mode == "fans":
         acct = acct if acct in FANS_ACCOUNTS else "main"
         view = view if view in FANS_VIEWS else "overview"
@@ -2610,14 +2632,11 @@ def render_shell(data, mode, group, section_id, view, force_wx=False, acct="main
             main = (f'<div class="d-head"><h2>📝 数据复盘</h2><span class="sub">{pname} · {esc(FANS_ACCOUNTS[acct]["name"])} · AI 复盘信息</span></div>'
                     f'<div id="news">{rbody}</div>')
         else:
-            fans_src = f"{FANS_URL}?embed=1&acct={acct}&auth={fans_token()}{frag}"
-            _vicon = {"overview": "👥", "trend": "📈", "fans": "👥", "unfollows": "📉", "cohorts": "📊"}[view]
-            _vtitle = "粉丝管理" if view == "overview" else vname
-            main = (f'<div class="d-head"><h2>{_vicon} {_vtitle}</h2><span class="sub">{esc(FANS_ACCOUNTS[acct]["name"])} · 两号数据严格隔离</span></div>'
-                    f'<iframe class="embed-frame" src="{fans_src}" title="粉丝管理"></iframe>'
-                    f'<div class="embed-note">总览默认展示当前粉丝 / 累计取关 / 今日新增 / 今日取关 / 每日明细。框里打不开时，<a href="{FANS_URL}" target="_blank" rel="noopener">在新窗口打开粉丝系统 →</a></div>')
-        shell_cls = "shell"
-        side = sidebar_html(mode, group, section_id, view, acct, period)
+            main = ('<div class="d-head"><h2>🐦 Magpie 管理</h2><span class="sub">模型池 · Provider · 网关</span></div>'
+                    '<iframe class="embed-frame" src="/magpieapp/?v=5" title="Magpie 管理"></iframe>'
+                    '<div class="embed-note">框里打不开时，<a href="https://magpie.netgpt.eu.cc/" target="_blank" rel="noopener">在新窗口打开 Magpie 管理页 →</a></div>')
+        shell_cls = "shell no-side chat-mode"
+        side = "" 
         extra_js = ('<script>(function(){var b=document.getElementById("reviewParent"),s=document.getElementById("reviewSub");'
                     'if(b&&s){b.addEventListener("click",function(){var o=s.classList.toggle("open");'
                     'var c=b.querySelector(".chev");if(c){c.textContent=o?"▾":"▸";}});}})();</script>')
@@ -3019,8 +3038,166 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(data)
         return True
 
+    def _proxy_magpie(self, u, body):
+        # Magpie 管理页反向代理：/magpieapp/... -> 127.0.0.1:8080，服务端注入 Bearer key
+        # 仅工作台已登录用户可用；key 只在服务器端读取，不下发浏览器
+        import http.client as _httpclient
+        pth = u.path
+        if pth == "/magpieapp":
+            tp = "/"
+        elif pth.startswith("/magpieapp/"):
+            tp = pth[len("/magpieapp"):]
+        else:
+            return False
+        if not self.authed():
+            self.send_html(login_html(next_url="/?mode=fans&acct=main")); return True
+        path = tp + ("?" + u.query if u.query else "")
+        key = ""
+        try:
+            for line in open("/root/.config/magpie/web.env", encoding="utf-8"):
+                if line.startswith("MAGPIE_WEB_KEY="):
+                    key = line.split("=", 1)[1].strip().strip('"').strip("'")
+        except Exception:
+            pass
+        fwd = {}
+        for k, v in self.headers.items():
+            if k.lower() in ("host", "connection", "content-length", "accept-encoding", "authorization", "cookie"):
+                continue
+            fwd[k] = v
+        def _magpie_req(cookie):
+            h = dict(fwd)
+            if cookie:
+                h["Cookie"] = cookie
+            conn = _httpclient.HTTPConnection("127.0.0.1", 8080, timeout=30)
+            conn.request(self.command, path, body=body, headers=h)
+            resp = conn.getresponse(); out = (resp.status, resp.getheaders(), resp.read()); conn.close()
+            return out
+        try:
+            cookie = getattr(self.__class__, "_magpie_cookie", "")
+            status, headers, data = _magpie_req(cookie)
+            if status == 401 and key:
+                import urllib.parse as _up
+                conn = _httpclient.HTTPConnection("127.0.0.1", 8080, timeout=30)
+                conn.request("POST", "/_magpie/sign-in",
+                             body=_up.urlencode({"key": key, "back": "/"}).encode(),
+                             headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "text/html"})
+                resp = conn.getresponse(); resp.read()
+                for k2, v2 in resp.getheaders():
+                    if k2.lower() == "set-cookie":
+                        cookie = v2.split(";")[0]
+                conn.close()
+                self.__class__._magpie_cookie = cookie
+                status, headers, data = _magpie_req(cookie)
+        except Exception:
+            self.send_json({"ok": False, "msg": "magpie unavailable"}, 502); return True
+        # SPA 绝对路径资源改写到代理前缀下
+        ctype = dict((k.lower(), v) for k, v in headers).get("content-type", "")
+        if "text/html" in ctype or "javascript" in ctype:
+            try:
+                s = data.decode("utf-8", "ignore")
+                s = s.replace('src="/', 'src="/magpieapp/').replace("src='/", "src='/magpieapp/")
+                s = s.replace('href="/', 'href="/magpieapp/').replace("href='/", "href='/magpieapp/")
+                s = s.replace('"/api/', '"/magpieapp/api/').replace("'/api/", "'/magpieapp/api/")
+                s = s.replace('`api/', '`/magpieapp/api/')
+                if "text/html" in ctype:
+                    s = s.replace('.js?v=', '.js?x=5&v=').replace('.css?v=', '.css?x=5&v=')
+                data = s.encode("utf-8")
+            except Exception:
+                pass
+        self.send_response(status)
+        for k, v in headers:
+            lk = k.lower()
+            if lk in ("connection", "transfer-encoding", "content-length", "content-encoding", "set-cookie"):
+                continue
+            if lk == "location" and v.startswith("/") and not v.startswith("/magpieapp"):
+                v = "/magpieapp" + v
+            self.send_header(k, v)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        if data:
+            self.wfile.write(data)
+        return True
+
+
+    def _proxy_simple(self, u, body, prefix, port, basic_pw_file=None):
+        import http.client as _httpclient, base64 as _b64
+        pth = u.path
+        if pth == prefix:
+            tp = "/"
+        elif pth.startswith(prefix + "/"):
+            tp = pth[len(prefix):]
+        elif prefix == "/dumateapp" and pth.startswith("/assets/"):
+            tp = pth
+        else:
+            return False
+        if not self.authed():
+            self.send_html(login_html(next_url="/")); return True
+        path = tp + ("?" + u.query if u.query else "")
+        fwd = {}
+        for k, v in self.headers.items():
+            lk = k.lower()
+            if lk in ("host", "connection", "content-length", "accept-encoding", "authorization"):
+                continue
+            if lk == "cookie":
+                parts = [c.strip() for c in v.split(";") if c.strip() and not c.strip().startswith(("auth=", "work_auth="))]
+                if parts:
+                    fwd[k] = "; ".join(parts)
+                continue
+            fwd[k] = v
+        if basic_pw_file:
+            try:
+                pw = open(basic_pw_file, encoding="utf-8").read().strip()
+                fwd["Authorization"] = "Basic " + _b64.b64encode(("muse:" + pw).encode()).decode()
+            except Exception:
+                pass
+        try:
+            conn = _httpclient.HTTPConnection("127.0.0.1", port, timeout=120)
+            conn.request(self.command, path, body=body, headers=fwd)
+            resp = conn.getresponse(); status = resp.status; headers = resp.getheaders(); data = resp.read(); conn.close()
+        except Exception:
+            self.send_json({"ok": False, "msg": "upstream unavailable"}, 502); return True
+        ctype = dict((k.lower(), v) for k, v in headers).get("content-type", "")
+        if "text/html" in ctype or "javascript" in ctype:
+            try:
+                s = data.decode("utf-8", "ignore")
+                s = s.replace('src="/', 'src="' + prefix + '/').replace("src='/", "src='" + prefix + "/")
+                s = s.replace('href="/', 'href="' + prefix + '/').replace("href='/", "href='" + prefix + "/")
+                s = s.replace('"/api/', '"' + prefix + '/api/').replace("'/api/", "'" + prefix + "/api/")
+                s = s.replace('"/media/', '"' + prefix + '/media/')
+                s = s.replace('"/assets/', '"' + prefix + '/assets/').replace("'/assets/", "'" + prefix + "/assets/")
+                s = s.replace('`assets/', '`' + prefix + '/assets/')
+                s = s.replace('"assets/', '"' + prefix[1:] + '/assets/')
+                data = s.encode("utf-8")
+            except Exception:
+                pass
+        self.send_response(status)
+        for k, v in headers:
+            lk = k.lower()
+            if lk in ("connection", "transfer-encoding", "content-length", "content-encoding"):
+                continue
+            if lk == "location" and v.startswith("/") and not v.startswith(prefix):
+                v = prefix + v
+            if lk == "set-cookie":
+                v = v.replace("Path=/;", "Path=" + prefix + "/;").replace("Path=/ ", "Path=" + prefix + "/ ")
+                if v.rstrip().endswith("Path=/"):
+                    v = v.rstrip()[:-1] + prefix + "/"
+            self.send_header(k, v)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        if data:
+            self.wfile.write(data)
+        return True
+
     def do_GET(self):
         u = urlparse(self.path)
+        if self._proxy_simple(u, None, "/musegenapp", 18080, "/root/muse-bridge-app/password"):
+            return
+        if self._proxy_simple(u, None, "/dumateapp", 9081):
+            return
+        if self._proxy_magpie(u, None):
+            return
         if self._proxy_fans(u, None):
             return
         if u.path == "/command-center" or u.path == "/command-center/":
@@ -3320,11 +3497,11 @@ class Handler(BaseHTTPRequestHandler):
             period = "daily"
         if q.get("frag"):
             self.send_html(news_content_html(data, group, section)); return
-        if mode not in ("home", "news", "fans", "chat", "work", "command", "principle"):
+        if mode not in ("home", "news", "fans", "chat", "work", "command", "principle", "musegen", "radar", "dumate"):
             mode = "news" if (section or brief_date) else "home"
         if brief_date:
             mode = "news"; group = "world"; section = "lianbo"
-        if mode == "work" and not self.work_authed():
+        if False and mode == "work" and not self.work_authed():
             self.send_html(work_login_html(next_url=self.path)); return
         self.send_html(render_shell(data, mode, group, section, view, force_wx=bool(q.get("wx")), acct=acct, brief_date=brief_date, review_date=review_date, period=period))
 
@@ -3332,6 +3509,12 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         ln = int(self.headers.get("Content-Length", 0) or 0)
         raw = self.rfile.read(ln) if ln else b""
+        if self._proxy_simple(u, raw or None, "/musegenapp", 18080, "/root/muse-bridge-app/password"):
+            return
+        if self._proxy_simple(u, raw or None, "/dumateapp", 9081):
+            return
+        if self._proxy_magpie(u, raw or None):
+            return
         if self._proxy_fans(u, raw or None):
             return
         if u.path == "/api/chat/send":
