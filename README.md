@@ -67,7 +67,7 @@ WB_PASSWORD=你的主口令 WB_WORK_PASSWORD=你的工作口令 python3 app.py 1
 
 ![工作台首页（2026-12-06）](docs/musework1.png)
 
-见 `docs/deployment.md`：VPS 部署、五个 Agent（主Agent muse-4、tokey、qqbot、brdbot、rio）、工单制、新人入职四步、额度上报、Jolly 头像，以及相对上游的全部改动。2026-12-06 下午导航已改版：粉丝管理改成 Magpie管理，新增 muse生成、资源雷达、dumate控制台，工作页改成项目使用说明，正式域名 `mw.dawinai.com`。
+见 `docs/deployment.md`：VPS 部署、八个 Agent（主Agent muse-4、tokey、qqbot、brdbot、rio、mica、phoenix、cosmo）、工单制、新人入职四步、额度上报、Jolly 头像，以及相对上游的全部改动。2026-12-23 互通改造：脚本桥替代 LLM 轮询、全员 SSH 直读直写、qqbot 退出转发，详见 deployment.md「互通改造」一节。2026-12-06 下午导航已改版：粉丝管理改成 Magpie管理，新增 muse生成、资源雷达、dumate控制台，工作页改成项目使用说明，正式域名 `mw.dawinai.com`。
 
 ## 部署建议
 

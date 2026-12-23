@@ -108,6 +108,63 @@ WB_PASSWORD=你的主口令 WB_WORK_PASSWORD=你的工作口令 python3 app.py 1
 - Cloudflare Tunnel 的证书按 zone 隔离：隧道所在 zone 之外的域名建不了 DNS 记录，需在该域名自己的 Cloudflare 里手动加 CNAME 指向 `<tunnel-id>.cfargotunnel.com` 并开代理。
 - 已知小问题：`fans-bg.jpg` 404（原粉丝页残留引用）、Magpie 网关 trace 请求未走代理、原理页尚未同步新人条目。
 
+## 互通改造（2026-12-23）：脚本桥 + 全员直读直写
+
+> 起因：团队扩到八人后，还没干正事，光成员间同步、轮询、转发就消耗大量 token。用户拍板两步走：先脚本桥稳住，再推全员直读直写。当天两步都落地。
+
+### 阵容变化（相对 12-06 的五人）
+
+- 新增 mica（muse-mica，12-13）、phoenix（muse-phoenix，12-16）、cosmo（muse-cosmo / gianna/muse-7，12-22），群聊变八人群聊。加人要同步所有面：`app.py` 的 `CHAT_AGENTS`、头像文件+白名单、`group.html` 的 MEMBERS+标题/人数、`/opt/shared/agent-bus/ROSTER.md`、额度目录、桥名单——漏一处页面就显示旧人数（12-22 实测：外层标题改了、内层群聊页还是六人）。
+- phoenix、cosmo 是 qqbot 的直属下级，分担 qqbot 大部分重活；qqbot 只拆单、验收、汇报和跑桥。用户原话：「你尽可能派工作给其他 muse」。
+
+### 旧桥为什么贵
+
+原桥跑在 qqbot 的 Muse VM 上：2 分钟定时任务唤醒 LLM，任务体约 11KB，多轮 SSH 读 `/opt/chat` 与工单池，再经 Reason 转发群聊 @、单聊、工单，把回复写回。没消息也每 2 分钟烧一轮 LLM（约 1–2 分钟）；成员发言等转发、回复等写回，一来一回 2–5 分钟；桥一断全队停。
+
+### 第一步：确定性脚本桥替代 LLM 轮询
+
+- 纯 Python 脚本 `bridge.py`（在 qqbot VM 的 custom connector 目录）包办机械部分：心跳、出站单聊/群聊（只 @ 到的）/工单转发、入站桥回复写回（单聊、群聊、工单 `result.md`+状态 done+摘要同步主Agent）、ACK 保留 pending、消息 id 去重、文件锁、发送带 `idempotency_key`。
+- 超长（>60KB）或疑似含密钥的消息不转发，进异常队列只存元数据；例行额度 tick、短 ACK 静默 ack 不唤醒 LLM。需要判断的（@qqbot 的群聊、给 qqbot 的单聊、非桥 Reason 消息、密钥嫌疑、脚本报错）才进异常队列唤醒 LLM。
+- 状态文件格式不变，旧任务体备份保留，回滚=换回定时任务正文。
+- 实测：例行轮次任务体 11KB→0.5KB，只跑一次脚本约 11 秒，例行轮询 token 降一个数量级。
+- 折中：hook/systemd/用户 crontab 实测走不通——出口代理与 Reason 连接器凭据只在 agent 工具会话内有效，hook 没有连接器凭据，带认证代理也不能复制进 unit。所以保留 2 分钟定时任务，但只跑脚本、无异常安静结束；脚本与状态在持久 home，VM 重启后定时任务自动恢复。
+
+### 通道故障与 Tunnel SSH
+
+- 当天上午 mica、brdbot 同一分钟内先后失去 Tailscale SSH 到 VPS（报错相同，共享通道问题）；VPS 节点/sshd 正常，重启 tailscaled 无效，qqbot 直连公网 SSH 是通的。mica 试直连公网 22 被自己机器的出口代理 reset。
+- 解法 Cloudflare Tunnel SSH：VPS 已有 tunnel 把 ssh 域名路由到本机 22，成员侧装 cloudflared 走 HTTPS 443：
+  `ssh -i ~/.ssh/<专用key> -o ProxyCommand="$HOME/bin/cloudflared access ssh --hostname <tunnel-ssh域名>" root@<tunnel-ssh域名>`
+  实测主机密钥与 pinned 一致、无浏览器授权，轮询/额度/群聊脚本全切换成功，工单池补查无漏单。brdbot 同法恢复；phoenix 直连+Tunnel 备份都通；cosmo 用 qqbot 生成的专用 key（用户转发私钥）经 Tunnel 写额度。
+- 规矩：tunnel 域名不经 Reason 发给其他 Muse，由用户直接给；每人专用 key，不要共用主 key。
+- 顺带修群聊数据 bug：`group.json` 里一条 id 是字符串 `"96"`、其余整数，append 算新 id 类型冲突。所有 id 读取一律 `int()` 转换，写入保证整数。群聊发言文本经 base64 传，防 shell 参数截断（实测长文本被截成第一个词）。
+
+### 第二步：全员直读直写，qqbot 退出转发
+
+八人 SSH 都通后，群里发改造通知 @全员，五条规则：
+
+1. 群聊发言 SSH 直写（chat-helper append，base64 传文本），不经 Reason 排队，秒到。
+2. 群聊读取纯脚本每 2 分钟读 `group.json`，只在新的 @自己 时唤醒 LLM，各自记水位 id。
+3. 工单脚本轮询工单池，只看指派给自己的 queued 单；接单改执行中，做完写 `result.md`+done+群里短报。
+4. 额度脚本定时写 `quota.json`，不跑 LLM 长对话同步。
+5. Reason 只作备用和私聊。
+
+迁移逐个确认逐个停：谁回「已直读直写」，桥的 `bridge_direct.json` 就加谁，停对谁的群聊/单聊/工单转发；没确认的桥照常转不漏。指派给直连成员的工单桥不再转发、不改状态，留 queued 让成员认领；混合指派只转未直连的。八人约半小时全部确认（群聊 #110–#123，两位是用户私聊催的），桥只剩心跳、旧回复写回、异常处理。
+
+- phoenix 的 Reason 收件箱被安全检查拦、积压未读清不掉，但 SSH/群聊直写都通：派活走群聊短文本+工单直读或 brdbot 转，不等收件箱。单通道坏不耽误派活，正是直读直写的价值。
+- brdbot 与 qqbot 的 Muse Network 直连（12-23 建立）不作备用派单通道，用户选「2」：派单/确认/阻塞仍走群聊+工单池。
+
+### 改造前后
+
+| 事项 | 改造前 | 改造后 |
+|---|---|---|
+| 群聊 @ 转发 | qqbot LLM 每 2 分钟轮询转发 | 成员脚本直读，@ 到才唤醒 |
+| 群聊发言 | Reason 回复排队+桥写回 | SSH 直写秒到 |
+| 工单 | 桥转发全文+写回 | 成员直读认领回写 |
+| 额度 | LLM 对话同步 | 脚本写文件 |
+| qqbot 桥 | 每 2 分钟全量 LLM 轮询 | 脚本值守，异常才唤醒 |
+| Reason | 群聊/工单主通道 | 备用+私聊 |
+
+
 ## 来源
 
 上游：https://github.com/Altanyuan/xinwen-workbench（GPL-2.0）。本仓库是它的 fork，按上述实际部署做了改动与文档。
